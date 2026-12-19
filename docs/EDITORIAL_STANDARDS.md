@@ -1,0 +1,3 @@
+# Verification standards
+
+Prefer official advisories, incident-response reports, vendor research, victim disclosures and regulatory records. Corroborate important claims independently; distinguish syndicated copies. Preserve publication date separately from incident date. Label confirmed facts, assessments and unverified claims. Do not overstate state sponsorship or criminal attribution. Only use aliases when reliable sources link them. Never invent quotes, numbers, victim lists, dates, motives or impacts. No MITRE ATT&CK mappings. If fewer than five substantial verified stories exist, shorten or defer the episode rather than padding it.
