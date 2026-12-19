@@ -1,0 +1,19 @@
+[app]
+timezone="Asia/Kolkata"
+database="data/threat_intelligence.sqlite3"
+output_dir="output"
+user_agent="ThreatActorIntelligence/0.1 (contact: configure-me)"
+[collection]
+request_timeout_seconds=20
+max_sources_per_run=30
+max_items_per_source=50
+requests_per_minute=20
+backfill_days=3
+[weekly]
+report_day="Saturday"
+publish_day="Sunday"
+publish_time="10:00"
+minimum_documentary_minutes=30
+maximum_documentary_minutes=60
+[production]
+ffmpeg_binary="ffmpeg"
