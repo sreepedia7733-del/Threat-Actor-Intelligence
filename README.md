@@ -1,0 +1,43 @@
+# Threat Actor Intelligence
+
+Rust-first, local-first daily cyber threat-intelligence collection and weekly whiteboard documentary preparation. Separate from Cyber Digest.
+
+## Features
+- Configurable RSS/Atom feeds with bounded collection.
+- SQLite persistence, URL deduplication and source provenance.
+- Human-controlled verification; only verified stories enter reports.
+- Seven-day reports and actor profile index.
+- Manually invoked synopsis, narration batches, storyboard, SVG drafts and FFmpeg rendering.
+- Whiteboard style: white background, black hand-drawn outlines, red attacker highlights, blue defensive actions.
+- No MITRE ATT&CK mappings, no paid API requirement, no automatic publishing.
+
+## Requirements
+Rust stable, internet access for feeds, and FFmpeg for video rendering.
+
+## Quick start
+```bash
+cargo build --release
+cargo run -- status
+cargo run -- collect --backfill-days 3
+cargo run -- verify
+```
+Edit `config/sources.toml` and `config/default.toml`. Schedule target: Saturday consolidation, Sunday 10:00 AM Asia/Kolkata; this app does not schedule or upload videos.
+
+## Commands
+```bash
+cargo run -- collect --backfill-days 3
+cargo run -- verify
+cargo run -- profiles
+cargo run -- report
+cargo run -- plan-episode
+cargo run -- narration --batch-size 2
+cargo run -- storyboard
+cargo run -- illustrations --batch-size 3
+cargo run -- render
+cargo run -- validate
+cargo run -- resume
+cargo run -- status
+```
+Collected stories start as pending. Verify evidence and attribution manually in SQLite before changing status to `verified`. Never mark an item verified solely because multiple outlets repeat one unsupported claim. See `docs/EDITORIAL_STANDARDS.md`.
+
+Current limitations and roadmap are documented in `docs/ROADMAP.md`. SVGs are draft placeholders, not finished factual illustrations. FFmpeg is an external renderer invoked by Rust. Human factual and audiovisual review is mandatory.
