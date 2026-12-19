@@ -41,3 +41,6 @@ cargo run -- status
 Collected stories start as pending. Verify evidence and attribution manually in SQLite before changing status to `verified`. Never mark an item verified solely because multiple outlets repeat one unsupported claim. See `docs/EDITORIAL_STANDARDS.md`.
 
 Current limitations and roadmap are documented in `docs/ROADMAP.md`. SVGs are draft placeholders, not finished factual illustrations. FFmpeg is an external renderer invoked by Rust. Human factual and audiovisual review is mandatory.
+
+## GitHub Actions
+The Rust CI workflow checks compilation and tests on pushes to `main`. It also builds a Linux release binary and stores it as a downloadable Actions artifact for 7 days. You can start it manually from **Actions → Rust CI → Run workflow**.
