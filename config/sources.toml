@@ -1,0 +1,24 @@
+[[source]]
+name="CISA Advisories"
+url="https://www.cisa.gov/cybersecurity-advisories/all.xml"
+enabled=true
+[[source]]
+name="The Hacker News"
+url="https://feeds.feedburner.com/TheHackersNews"
+enabled=true
+[[source]]
+name="BleepingComputer"
+url="https://www.bleepingcomputer.com/feed/"
+enabled=true
+[[source]]
+name="KrebsOnSecurity"
+url="https://krebsonsecurity.com/feed/"
+enabled=true
+[[source]]
+name="Securelist"
+url="https://securelist.com/feed/"
+enabled=true
+[[source]]
+name="Microsoft Security Blog"
+url="https://www.microsoft.com/en-us/security/blog/feed/"
+enabled=true
