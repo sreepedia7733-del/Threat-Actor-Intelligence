@@ -11,6 +11,10 @@ Rust-first, local-first daily cyber threat-intelligence collection and weekly wh
 - Whiteboard style: white background, black hand-drawn outlines, red attacker highlights, blue defensive actions.
 - No MITRE ATT&CK mappings, no paid API requirement, no automatic publishing.
 
+## Video production workflow
+
+See [docs/VIDEO_PRODUCTION_WORKFLOW.md](docs/VIDEO_PRODUCTION_WORKFLOW.md) for the free hybrid 50-minute episode workflow, Gemini TTS guardrails, Inkscape/FFmpeg/Kdenlive toolchain, staged validation gates, local rendering policy and resumable episode workspace.
+
 ## Requirements
 Rust stable, internet access for feeds, and FFmpeg for video rendering.
 
