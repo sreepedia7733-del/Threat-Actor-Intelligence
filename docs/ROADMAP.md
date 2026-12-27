@@ -1,7 +1,27 @@
-# Roadmap and implementation boundary
+# Roadmap and implementation status
 
-Included: Rust CLI, TOML configuration, RSS/Atom collection, SQLite URL deduplication and source provenance, pending-story review, verified-only weekly report, actor index, episode planning, narration batches, storyboard, generic editable SVG drafts and FFmpeg invocation.
+## Implemented in the Phase 1–6 completion branch
+- Rust CLI foundation, TOML configuration, structured logging and local output directory initialization.
+- Configurable RSS/Atom source list with bounded source/item collection, HTTP timeout, user agent and request pacing.
+- SQLite persistence, URL-level deduplication, source provenance, status tracking and indexes.
+- Deterministic extraction candidates for CVE identifiers and broad campaign/activity topics. These are leads only, not verified facts or actor attribution.
+- Human-controlled review command with explicit status, actor, category and confidence fields.
+- Verified-only seven-day reporting and analyst-entered actor profile index.
+- Episode planning handoff based on verified report content.
 
-Next: ETag/Last-Modified, persistent per-feed cursors and missed-window recovery, exponential retries, incident-level cross-URL clustering, verification UI, actor alias/campaign tables, local TTS, subtitles, audio mixing, polished factual illustration assets, FFprobe QA, integration tests and publishing metadata export.
+## Still limited or not implemented
+- Incident-level cross-URL clustering and independent-source corroboration scoring.
+- Persistent per-feed cursors, ETag/Last-Modified, robust missed-window recovery and retry/backoff policy.
+- Automatic extraction of actor aliases, victims, malware families, infrastructure and IOCs beyond basic CVE/topic candidates.
+- Full evidence ledger with claim-level citations and review audit history.
+- Dedicated verification UI and actor/campaign relationship graph.
+- Fully automated reporting in a user-selected timezone.
+- Video narration, animation and publishing stages remain separate future phases.
 
-Not implemented: guaranteed automated fact-checking, automatic actor attribution, polished final illustrations, finished voice narration, YouTube upload or monitoring.
+## Editorial and safety boundaries
+- Extraction never verifies a story or attributes an actor.
+- Only a human-issued `review --status verified` action allows a story into the weekly report.
+- A repeated syndicated story is not independent corroboration.
+- No MITRE ATT&CK mappings.
+- No automatic YouTube publishing.
+- Do not claim the project is production-ready until CI, integration tests and real-feed smoke tests pass.
