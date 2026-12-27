@@ -29,6 +29,54 @@ pub struct Database {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::Database;
+    use crate::sources::FeedItem;
+    use chrono::Utc;
+    use uuid::Uuid;
+
+    fn test_database() -> (Database, String) {
+        let path = std::env::temp_dir().join(format!("tai-test-{}.sqlite", Uuid::new_v4()));
+        let path_string = path.to_string_lossy().to_string();
+        let database = Database::open(&path_string).expect("open test database");
+        database.initialize().expect("initialize test database");
+        (database, path_string)
+    }
+
+    #[test]
+    fn persists_deduplicates_and_reviews_story() {
+        let (database, path) = test_database();
+        let item = FeedItem {
+            id: Uuid::new_v4().to_string(),
+            title: "Test advisory".into(),
+            url: "https://example.test/advisory".into(),
+            source: "Test Source".into(),
+            published_at: Some(Utc::now().to_rfc3339()),
+            summary: "A test story".into(),
+            content_hash: "test-hash".into(),
+            collected_at: Utc::now().to_rfc3339(),
+        };
+        assert!(database.upsert_item(&item).expect("insert story"));
+        assert!(!database.upsert_item(&item).expect("deduplicate story"));
+        assert_eq!(database.count_status("pending").expect("count pending"), 1);
+        assert!(database.set_review(&item.id, "verified", Some("Test Actor"), Some("ransomware"), "medium").expect("review"));
+        assert_eq!(database.count_status("verified").expect("count verified"), 1);
+        assert_eq!(database.verified_week().expect("weekly verified").len(), 1);
+        drop(database);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejects_invalid_review_values() {
+        let (database, path) = test_database();
+        assert!(database.set_review("missing", "approved", None, None, "high").is_err());
+        assert!(database.set_review("missing", "verified", None, None, "certain").is_err());
+        drop(database);
+        let _ = std::fs::remove_file(path);
+    }
+}
+
 impl Database {
     pub fn open(path: &str) -> Result<Self> {
         if let Some(parent) = Path::new(path).parent() {
