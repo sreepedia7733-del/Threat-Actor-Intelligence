@@ -1,14 +1,156 @@
 use anyhow::Result;
-use rusqlite::{params,Connection,OptionalExtension};
-use std::{fs,path::Path,sync::{Arc,Mutex}};
+use rusqlite::{params, Connection, OptionalExtension};
+use std::{fs, path::Path, sync::{Arc, Mutex}};
 use crate::sources::FeedItem;
-#[derive(Clone)] pub struct Database{conn:Arc<Mutex<Connection>>}
-impl Database{
-pub fn open(p:&str)->Result<Self>{if let Some(d)=Path::new(p).parent(){fs::create_dir_all(d)?;}let c=Connection::open(p)?;c.pragma_update(None,"journal_mode","WAL")?;Ok(Self{conn:Arc::new(Mutex::new(c))})}
-pub fn initialize(&self)->Result<()>{self.conn.lock().unwrap().execute_batch("CREATE TABLE IF NOT EXISTS stories(id TEXT PRIMARY KEY,title TEXT NOT NULL,url TEXT NOT NULL UNIQUE,source TEXT NOT NULL,published_at TEXT,summary TEXT NOT NULL,content_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',actor TEXT,category TEXT,confidence TEXT DEFAULT 'unassessed',collected_at TEXT NOT NULL,updated_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS story_sources(story_id TEXT NOT NULL,url TEXT NOT NULL,source TEXT NOT NULL,PRIMARY KEY(story_id,url)); CREATE INDEX IF NOT EXISTS idx_stories_status ON stories(status);")?;Ok(())}
-pub fn upsert_item(&self,x:&FeedItem)->Result<bool>{let c=self.conn.lock().unwrap();let old:Option<String>=c.query_row("SELECT id FROM stories WHERE url=?1",[&x.url],|r|r.get(0)).optional()?;if let Some(id)=old{c.execute("INSERT OR IGNORE INTO story_sources VALUES(?1,?2,?3)",params![id,x.url,x.source])?;return Ok(false);}c.execute("INSERT INTO stories(id,title,url,source,published_at,summary,content_hash,status,collected_at,updated_at) VALUES(?1,?2,?3,?4,?5,?6,?7,'pending',?8,?8)",params![x.id,x.title,x.url,x.source,x.published_at,x.summary,x.content_hash,x.collected_at])?;c.execute("INSERT OR IGNORE INTO story_sources VALUES(?1,?2,?3)",params![x.id,x.url,x.source])?;Ok(true)}
-pub fn count_status(&self,s:&str)->Result<i64>{Ok(self.conn.lock().unwrap().query_row("SELECT COUNT(*) FROM stories WHERE status=?1",[s],|r|r.get(0))?)}
-pub fn pending(&self)->Result<Vec<(String,String,String,String)>>{let c=self.conn.lock().unwrap();let mut q=c.prepare("SELECT id,title,url,source FROM stories WHERE status='pending' ORDER BY published_at DESC")?;Ok(q.query_map([],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?.collect::<rusqlite::Result<Vec<_>>>()?)}
-pub fn verified_week(&self)->Result<Vec<(String,String,String,String,String)>>{let c=self.conn.lock().unwrap();let mut q=c.prepare("SELECT id,title,url,source,summary FROM stories WHERE status='verified' AND COALESCE(published_at,collected_at)>=datetime('now','-7 days') ORDER BY published_at DESC")?;Ok(q.query_map([],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?.collect::<rusqlite::Result<Vec<_>>>()?)}
-pub fn actors(&self)->Result<Vec<(String,i64)>>{let c=self.conn.lock().unwrap();let mut q=c.prepare("SELECT COALESCE(actor,'Unattributed'),COUNT(*) FROM stories WHERE status='verified' GROUP BY actor")?;Ok(q.query_map([],|r|Ok((r.get(0)?,r.get(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?)}
+
+#[derive(Clone)]
+pub struct Database {
+    conn: Arc<Mutex<Connection>>,
+}
+
+impl Database {
+    pub fn open(path: &str) -> Result<Self> {
+        if let Some(parent) = Path::new(path).parent() {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent)?;
+            }
+        }
+        let connection = Connection::open(path)?;
+        connection.pragma_update(None, "journal_mode", "WAL")?;
+        connection.pragma_update(None, "foreign_keys", "ON")?;
+        Ok(Self { conn: Arc::new(Mutex::new(connection)) })
+    }
+
+    pub fn initialize(&self) -> Result<()> {
+        self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?.execute_batch(
+            "CREATE TABLE IF NOT EXISTS stories (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                url TEXT NOT NULL UNIQUE,
+                source TEXT NOT NULL,
+                published_at TEXT,
+                summary TEXT NOT NULL,
+                content_hash TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK(status IN ('pending','verified','rejected','needs_review')),
+                actor TEXT,
+                category TEXT,
+                confidence TEXT NOT NULL DEFAULT 'unassessed',
+                collected_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS story_sources (
+                story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+                url TEXT NOT NULL,
+                source TEXT NOT NULL,
+                PRIMARY KEY(story_id, url)
+            );
+            CREATE INDEX IF NOT EXISTS idx_stories_status ON stories(status);
+            CREATE INDEX IF NOT EXISTS idx_stories_published ON stories(published_at);
+            CREATE INDEX IF NOT EXISTS idx_stories_actor ON stories(actor);"
+        )?;
+        Ok(())
+    }
+
+    pub fn upsert_item(&self, item: &FeedItem) -> Result<bool> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        let existing: Option<String> = connection.query_row(
+            "SELECT id FROM stories WHERE url=?1",
+            [&item.url],
+            |row| row.get(0),
+        ).optional()?;
+
+        if let Some(id) = existing {
+            connection.execute(
+                "INSERT OR IGNORE INTO story_sources(story_id,url,source) VALUES(?1,?2,?3)",
+                params![id, item.url, item.source],
+            )?;
+            return Ok(false);
+        }
+
+        connection.execute(
+            "INSERT INTO stories
+             (id,title,url,source,published_at,summary,content_hash,status,collected_at,updated_at)
+             VALUES(?1,?2,?3,?4,?5,?6,?7,'pending',?8,?8)",
+            params![item.id, item.title, item.url, item.source, item.published_at,
+                item.summary, item.content_hash, item.collected_at],
+        )?;
+        connection.execute(
+            "INSERT OR IGNORE INTO story_sources(story_id,url,source) VALUES(?1,?2,?3)",
+            params![item.id, item.url, item.source],
+        )?;
+        Ok(true)
+    }
+
+    pub fn count_status(&self, status: &str) -> Result<i64> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        Ok(connection.query_row(
+            "SELECT COUNT(*) FROM stories WHERE status=?1",
+            [status],
+            |row| row.get(0),
+        )?)
+    }
+
+    pub fn pending(&self) -> Result<Vec<(String, String, String, String)>> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        let mut statement = connection.prepare(
+            "SELECT id,title,url,source FROM stories
+             WHERE status IN ('pending','needs_review')
+             ORDER BY COALESCE(published_at,collected_at) DESC"
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })?;
+        let result = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(result)
+    }
+
+    pub fn set_review(
+        &self,
+        id: &str,
+        status: &str,
+        actor: Option<&str>,
+        category: Option<&str>,
+        confidence: &str,
+    ) -> Result<bool> {
+        if !matches!(status, "verified" | "rejected" | "needs_review" | "pending") {
+            anyhow::bail!("invalid review status: {status}");
+        }
+        if !matches!(confidence, "unassessed" | "low" | "medium" | "high") {
+            anyhow::bail!("invalid confidence: {confidence}");
+        }
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        let changed = connection.execute(
+            "UPDATE stories SET status=?2, actor=?3, category=?4, confidence=?5,
+             updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?1",
+            params![id, status, actor, category, confidence],
+        )?;
+        Ok(changed == 1)
+    }
+
+    pub fn verified_week(&self) -> Result<Vec<(String, String, String, String, String)>> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        let mut statement = connection.prepare(
+            "SELECT id,title,url,source,summary FROM stories
+             WHERE status='verified'
+               AND julianday(COALESCE(published_at,collected_at)) >= julianday('now','-7 days')
+             ORDER BY COALESCE(published_at,collected_at) DESC"
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+        })?;
+        let result = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(result)
+    }
+
+    pub fn actors(&self) -> Result<Vec<(String, i64)>> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        let mut statement = connection.prepare(
+            "SELECT COALESCE(actor,'Unattributed'),COUNT(*)
+             FROM stories WHERE status='verified' GROUP BY actor ORDER BY COUNT(*) DESC"
+        )?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        let result = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(result)
+    }
 }
