@@ -1,6 +1,6 @@
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use crate::{config::AppConfig, db::Database, extraction, intelligence, production, report, sources};
+use crate::{config::AppConfig, db::Database, extraction, gemini, intelligence, production, report, sources};
 
 #[derive(Parser)]
 #[command(name = "tai", version, about = "Threat Actor Intelligence pipeline")]
@@ -16,6 +16,7 @@ pub enum Command {
     Collect { #[arg(long, default_value_t = 3)] backfill_days: i64 },
     Extract,
     Verify,
+    Analyze,
     Review {
         id: String,
         #[arg(long, value_parser = ["verified", "rejected", "needs_review", "pending"])]
@@ -48,6 +49,7 @@ pub async fn dispatch(command: Command, config: AppConfig, database: Database) -
             println!("New extraction candidates: {}", extraction::extract_candidates(&database)?);
         }
         Command::Verify => intelligence::show_pending(&database)?,
+        Command::Analyze => gemini::analyze_pending(&config, &database).await?,
         Command::Review { id, status, actor, category, confidence } => {
             if database.set_review(&id, &status, actor.as_deref(), category.as_deref(), &confidence)? {
                 println!("Updated {id}: {status} (confidence: {confidence}).");
