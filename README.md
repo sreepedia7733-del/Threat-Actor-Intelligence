@@ -42,7 +42,7 @@ cargo run -- validate
 cargo run -- resume
 cargo run -- status
 ```
-Collected stories start as pending. Verify evidence and attribution manually in SQLite before changing status to `verified`. Never mark an item verified solely because multiple outlets repeat one unsupported claim. See `docs/EDITORIAL_STANDARDS.md`.
+Collected stories start as pending. Run `extract` to identify candidate CVEs/topics, then inspect primary evidence and use `review` to set a status. Actor attribution is analyst-entered; extraction never verifies claims. Never mark an item verified solely because multiple outlets repeat one unsupported claim. See `docs/EDITORIAL_STANDARDS.md`.
 
 Current limitations and roadmap are documented in `docs/ROADMAP.md`. SVGs are draft placeholders, not finished factual illustrations. FFmpeg is an external renderer invoked by Rust. Human factual and audiovisual review is mandatory.
 
