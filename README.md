@@ -1,36 +1,45 @@
 # Threat Actor Intelligence
 
-Rust-first, local-first daily cyber threat-intelligence collection and weekly whiteboard documentary preparation. Separate from Cyber Digest.
+Rust-first, local-first daily cyber threat-intelligence collection and weekly whiteboard documentary preparation. This repository is separate from Cyber Digest and CTIA.
 
-## Features
-- Configurable RSS/Atom feeds with bounded collection.
-- SQLite persistence, URL deduplication and source provenance.
-- Human-controlled verification; only verified stories enter reports.
-- Seven-day reports and actor profile index.
-- Manually invoked synopsis, narration batches, storyboard, SVG drafts and FFmpeg rendering.
-- Whiteboard style: white background, black hand-drawn outlines, red attacker highlights, blue defensive actions.
-- No MITRE ATT&CK mappings, no paid API requirement, no automatic publishing.
+## Phase 1–6 capabilities
+- Validated TOML configuration and a Rust CLI foundation.
+- Bounded RSS/Atom collection with HTTP timeouts, request pacing and retry attempts.
+- SQLite persistence, URL-level deduplication and source provenance.
+- Deterministic CVE/topic candidate extraction. Candidates are leads, not verified facts.
+- Explicit human review workflow with controlled statuses and confidence values.
+- Verified-only seven-day reporting and analyst-entered actor profiles.
+- Episode planning handoff from verified intelligence.
 
-## Video production workflow
-
-See [docs/VIDEO_PRODUCTION_WORKFLOW.md](docs/VIDEO_PRODUCTION_WORKFLOW.md) for the free hybrid 50-minute episode workflow, Gemini TTS guardrails, Inkscape/FFmpeg/Kdenlive toolchain, staged validation gates, local rendering policy and resumable episode workspace.
+## Editorial boundary
+Collected stories start as pending. Extraction does not verify claims or attribute threat actors. Only a human review action can mark a story verified. Syndicated copies are not independent corroboration. See `docs/EDITORIAL_STANDARDS.md`.
 
 ## Requirements
-Rust stable, internet access for feeds, and FFmpeg for video rendering.
+Rust stable, internet access for configured feeds, and FFmpeg for the later local rendering stages.
 
 ## Quick start
 ```bash
 cargo build --release
 cargo run -- status
 cargo run -- collect --backfill-days 3
+cargo run -- extract
 cargo run -- verify
 ```
-Edit `config/sources.toml` and `config/default.toml`. Schedule target: Saturday consolidation, Sunday 10:00 AM Asia/Kolkata; this app does not schedule or upload videos.
+
+Edit `config/sources.toml` and `config/default.toml` before collection. Review each story using its ID:
+```bash
+cargo run -- review STORY_ID --status verified --actor "Actor name" --category ransomware --confidence medium
+cargo run -- profiles
+cargo run -- report
+```
+Use `rejected` or `needs_review` where appropriate. Do not add an actor name unless reliable evidence supports the attribution.
 
 ## Commands
 ```bash
 cargo run -- collect --backfill-days 3
+cargo run -- extract
 cargo run -- verify
+cargo run -- review STORY_ID --status verified --confidence medium
 cargo run -- profiles
 cargo run -- report
 cargo run -- plan-episode
@@ -42,9 +51,14 @@ cargo run -- validate
 cargo run -- resume
 cargo run -- status
 ```
-Collected stories start as pending. Run `extract` to identify candidate CVEs/topics, then inspect primary evidence and use `review` to set a status. Actor attribution is analyst-entered; extraction never verifies claims. Never mark an item verified solely because multiple outlets repeat one unsupported claim. See `docs/EDITORIAL_STANDARDS.md`.
 
-Current limitations and roadmap are documented in `docs/ROADMAP.md`. SVGs are draft placeholders, not finished factual illustrations. FFmpeg is an external renderer invoked by Rust. Human factual and audiovisual review is mandatory.
+## Video production workflow
+See [docs/VIDEO_PRODUCTION_WORKFLOW.md](docs/VIDEO_PRODUCTION_WORKFLOW.md) for the free hybrid 50-minute episode workflow, Gemini TTS guardrails, Inkscape/FFmpeg/Kdenlive toolchain, staged validation gates and local rendering policy. Video production remains manual and resumable. Do not enable billing or assume Gemini API access is free.
+
+## Known limitations
+Incident-level cross-URL correlation, claim-level evidence ledger, feed cursors/ETag recovery, broad IOC extraction and automated timezone-aware reporting remain future work. SVGs are draft placeholders, not finished factual illustrations. FFmpeg is an external renderer invoked by Rust. Human factual and audiovisual review is mandatory. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+The target schedule is Saturday consolidation and Sunday 10:00 AM Asia/Kolkata, but this application does not run itself on a schedule or upload videos to YouTube.
 
 ## GitHub Actions
-The Rust CI workflow checks compilation and tests on pushes to `main`. It also builds a Linux release binary and stores it as a downloadable Actions artifact for 7 days. You can start it manually from **Actions → Rust CI → Run workflow**.
+Rust CI checks compilation, tests and release build on pushes and pull requests. The Linux release binary is stored as a downloadable Actions artifact for 7 days.
