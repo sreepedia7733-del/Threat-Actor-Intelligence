@@ -8,6 +8,15 @@ pub struct AppConfig {
     pub collection: Collection,
     pub weekly: Weekly,
     pub production: Production,
+    #[serde(default)]
+    pub gemini: Option<Gemini>,
+}
+#[derive(Debug, Deserialize)]
+pub struct Gemini {
+    pub enabled: bool,
+    pub model: String,
+    pub max_stories_per_run: usize,
+    pub timeout_seconds: u64,
 }
 #[derive(Debug, Deserialize)]
 pub struct App {
@@ -63,6 +72,11 @@ impl AppConfig {
             || self.weekly.minimum_documentary_minutes > self.weekly.maximum_documentary_minutes
         {
             bail!("weekly documentary duration range is invalid");
+        }
+        if let Some(gemini) = &self.gemini {
+            if gemini.enabled && (gemini.model.trim().is_empty() || gemini.max_stories_per_run == 0 || gemini.timeout_seconds == 0) {
+                bail!("enabled Gemini configuration requires a model, positive story limit and positive timeout");
+            }
         }
         if self.production.ffmpeg_binary.trim().is_empty() {
             bail!("production.ffmpeg_binary must not be empty");
