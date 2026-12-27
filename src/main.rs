@@ -6,6 +6,7 @@ mod intelligence;
 mod extraction;
 mod report;
 mod production;
+mod gemini;
 
 use anyhow::Result;
 use clap::Parser;

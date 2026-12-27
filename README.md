@@ -52,6 +52,11 @@ cargo run -- resume
 cargo run -- status
 ```
 
+## Gemini AI analysis integration
+Gemini support is optional and disabled by default. Set `gemini.enabled=true` in `config/default.toml`, configure the model and per-run story limit, then provide the API key through the `GEMINI_API_KEY` environment variable. Never commit API keys.
+
+Run `cargo run -- analyze` to assess pending stories. The integration stores the model, timestamp and structured AI assessment in SQLite. It does **not** change a story's review status or mark anything human-verified. AI output is a triage aid; analysts must independently validate facts, attribution and evidence before publication. API usage may incur charges or be subject to quotas; check Google's current pricing and rate limits before enabling it.
+
 ## Video production workflow
 See [docs/VIDEO_PRODUCTION_WORKFLOW.md](docs/VIDEO_PRODUCTION_WORKFLOW.md) for the free hybrid 50-minute episode workflow, Gemini TTS guardrails, Inkscape/FFmpeg/Kdenlive toolchain, staged validation gates and local rendering policy. Video production remains manual and resumable. Do not enable billing or assume Gemini API access is free.
 

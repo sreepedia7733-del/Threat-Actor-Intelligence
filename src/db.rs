@@ -43,6 +43,12 @@ impl Database {
                 source TEXT NOT NULL,
                 PRIMARY KEY(story_id,url)
             );
+            CREATE TABLE IF NOT EXISTS ai_assessments (
+                story_id TEXT PRIMARY KEY REFERENCES stories(id) ON DELETE CASCADE,
+                model TEXT NOT NULL,
+                assessment_json TEXT NOT NULL,
+                assessed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             CREATE TABLE IF NOT EXISTS extracted_candidates (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
@@ -142,6 +148,26 @@ impl Database {
         let mut statement = connection.prepare("SELECT id,title,summary FROM stories")?;
         let rows = statement.query_map([], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?)))?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    pub fn pending_for_ai(&self, limit: usize) -> Result<Vec<(String,String,String,String,String)>> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        let mut statement = connection.prepare(
+            "SELECT id,title,url,source,summary FROM stories WHERE status IN ('pending','needs_review')
+             ORDER BY COALESCE(published_at,collected_at) DESC LIMIT ?1"
+        )?;
+        let rows = statement.query_map([limit as i64], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?,row.get(4)?)))?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    pub fn save_ai_assessment(&self, story_id: &str, model: &str, assessment_json: &str) -> Result<()> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        connection.execute(
+            "INSERT INTO ai_assessments(story_id,model,assessment_json) VALUES(?1,?2,?3)
+             ON CONFLICT(story_id) DO UPDATE SET model=excluded.model, assessment_json=excluded.assessment_json, assessed_at=CURRENT_TIMESTAMP",
+            params![story_id,model,assessment_json],
+        )?;
+        Ok(())
     }
 
     pub fn save_candidate(&self, story_id: &str, kind: &str, value: &str, evidence: &str) -> Result<bool> {
