@@ -32,7 +32,7 @@ fn find_cves(text: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut index = 0;
     while index + 13 <= bytes.len() {
-        if bytes[index..].starts_with(b"CVE-")
+        if bytes[index..index + 4].eq_ignore_ascii_case(b"CVE-")
             && bytes.get(index + 4..index + 8).is_some_and(|part| part.iter().all(u8::is_ascii_digit))
             && bytes.get(index + 8) == Some(&b'-')
         {
@@ -58,7 +58,7 @@ mod tests {
     fn extracts_unique_cve_identifiers() {
         assert_eq!(
             find_cves("CVE-2025-12345 and cve-2025-12345; CVE-2024-9876"),
-            vec!["CVE-2025-12345".to_string()]
+            vec!["CVE-2025-12345".to_string(), "CVE-2024-9876".to_string()]
         );
     }
 
