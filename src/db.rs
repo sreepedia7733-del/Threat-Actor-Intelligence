@@ -6,6 +6,27 @@ use crate::sources::FeedItem;
 #[derive(Clone)]
 pub struct Database {
     conn: Arc<Mutex<Connection>>,
+    pub fn stories_for_extraction(&self) -> Result<Vec<(String, String, String)>> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        let mut statement = connection.prepare("SELECT id,title,summary FROM stories")?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+        let result = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(result)
+    }
+
+    pub fn save_candidate(&self, story_id: &str, kind: &str, value: &str, evidence: &str) -> Result<bool> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        let changed = connection.execute(
+            "INSERT OR IGNORE INTO extracted_candidates(story_id,candidate_type,value,evidence) VALUES(?1,?2,?3,?4)",
+            params![story_id, kind, value, evidence],
+        )?;
+        Ok(changed == 1)
+    }
+
+    pub fn candidate_count(&self) -> Result<i64> {
+        let connection = self.conn.lock().map_err(|_| anyhow::anyhow!("database mutex poisoned"))?;
+        Ok(connection.query_row("SELECT COUNT(*) FROM extracted_candidates", [], |row| row.get(0))?)
+    }
 }
 
 impl Database {
@@ -47,7 +68,17 @@ impl Database {
             );
             CREATE INDEX IF NOT EXISTS idx_stories_status ON stories(status);
             CREATE INDEX IF NOT EXISTS idx_stories_published ON stories(published_at);
-            CREATE INDEX IF NOT EXISTS idx_stories_actor ON stories(actor);"
+            CREATE INDEX IF NOT EXISTS idx_stories_actor ON stories(actor);
+            CREATE TABLE IF NOT EXISTS extracted_candidates (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+                candidate_type TEXT NOT NULL,
+                value TEXT NOT NULL,
+                evidence TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(story_id,candidate_type,value)
+            );
+            CREATE INDEX IF NOT EXISTS idx_candidates_story ON extracted_candidates(story_id);"
         )?;
         Ok(())
     }
