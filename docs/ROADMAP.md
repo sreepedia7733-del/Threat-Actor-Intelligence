@@ -25,3 +25,5 @@
 - No MITRE ATT&CK mappings.
 - No automatic YouTube publishing.
 - Do not claim the project is production-ready until CI, integration tests and real-feed smoke tests pass.
+
+CI validation is required on the pull request before this branch is merged.
