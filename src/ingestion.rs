@@ -101,9 +101,23 @@ fn validate_draft(d: &CandidateDraft) -> Result<()> {
 pub fn import_candidate(file: &str, c: &AppConfig) -> Result<String> {
     let raw = fs::read_to_string(file).with_context(|| format!("read candidate JSON: {file}"))?;
     let draft: CandidateDraft = serde_json::from_str(&raw).context("candidate JSON does not match the ingestion schema")?;
+    stage_generated_candidate(draft, c)
+}
+
+/// Stage a model-generated draft without approving it or changing source-story status.
+pub fn stage_generated_candidate(draft: CandidateDraft, c: &AppConfig) -> Result<String> {
     validate_draft(&draft)?;
     let dir = queue_dir(c);
     fs::create_dir_all(&dir)?;
+    for entry in fs::read_dir(&dir)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|e| e == "json") {
+            let existing: QueueRecord = serde_json::from_str(&fs::read_to_string(&path)?)?;
+            if existing.status == "pending_review" && existing.draft.source_story_id == draft.source_story_id {
+                return Ok(existing.candidate_id);
+            }
+        }
+    }
     let id = Uuid::new_v4().to_string();
     let record = QueueRecord {
         candidate_id: id.clone(),
