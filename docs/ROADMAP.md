@@ -1,7 +1,35 @@
 # Roadmap and implementation boundary
 
-Included: Rust CLI, TOML configuration, RSS/Atom collection, SQLite URL deduplication and source provenance, pending-story review, verified-only weekly report, actor index, episode planning, narration batches, storyboard, generic editable SVG drafts and FFmpeg invocation.
+## Implemented
 
-Next: ETag/Last-Modified, persistent per-feed cursors and missed-window recovery, exponential retries, incident-level cross-URL clustering, verification UI, actor alias/campaign tables, local TTS, subtitles, audio mixing, polished factual illustration assets, FFprobe QA, integration tests and publishing metadata export.
+- Rust CLI, TOML configuration and RSS/Atom collection.
+- SQLite URL deduplication and source provenance.
+- Pending-story review and verified-only weekly reporting.
+- Additive, idempotent SQLite schema migration (version 1) that preserves existing story data.
+- Structured threat actor profiles and source-backed aliases.
+- Incident records with incident/disclosure dates, targets, sectors, geography and impact fields.
+- Actor-to-incident attribution status, confidence and rationale.
+- Incident-to-source relationships and claim-level evidence ledger.
+- IOC records with source links, confidence and validation state.
+- Campaign and incident-tool schema.
+- Weekly report rendering for structured actor, incident, evidence and IOC records linked to verified source stories.
+- Episode planning, narration batches, storyboard, generic editable SVG drafts and FFmpeg invocation.
 
-Not implemented: guaranteed automated fact-checking, automatic actor attribution, polished final illustrations, finished voice narration, YouTube upload or monitoring.
+See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) for tables, constraints, SQL examples and the current data-entry boundary.
+
+## Next
+
+- Reviewed JSON import / interactive structured-intelligence editor.
+- Structured actor alias, campaign, target and tool details in the rendered report.
+- Incident clustering across URLs and independent-source corroboration scoring.
+- ETag/Last-Modified, persistent feed cursors, missed-window recovery and exponential retries.
+- Gemini TTS, subtitles, audio mixing, polished factual illustration assets and FFprobe QA.
+- Integration tests using a temporary SQLite database.
+- Podcast RSS package, publishing metadata export and independent media validation.
+
+## Not implemented
+
+- Guaranteed automated fact-checking or automatic actor attribution.
+- Fully automated structured extraction accepted without human review.
+- Polished final illustrations or finished voice narration.
+- YouTube upload, podcast hosting or publishing monitoring.
