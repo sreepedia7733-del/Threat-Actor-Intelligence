@@ -6,15 +6,15 @@ Rust-first, local-first cyber threat-intelligence collection and weekly document
 - Configurable RSS/Atom feeds with bounded collection.
 - SQLite persistence, URL deduplication and source provenance.
 - Human-controlled verification; only verified stories enter reports.
-- Seven-day reports and actor profile index.
-- Standard weekly intelligence report format: global overview, threat actor investigations, incident investigations, threat landscape, SOC analyst intelligence, conclusion and evidence register.
+- Additive structured database for threat actors, aliases, incidents, attribution confidence, evidence claims, targets, campaigns, tools and IOCs.
+- Weekly report with global overview, actor investigations, incident investigations, threat landscape, SOC analyst intelligence, conclusion and evidence register.
 - Manually invoked synopsis, narration batches, storyboard, SVG drafts and FFmpeg rendering.
 - Whiteboard style: white background, black hand-drawn outlines, red attacker highlights, blue defensive actions.
 - No MITRE ATT&CK mappings, no paid API requirement, no automatic publishing.
 
 ## Report format
 
-See [docs/THREAT_INTELLIGENCE_REPORT_FORMAT.md](docs/THREAT_INTELLIGENCE_REPORT_FORMAT.md) for the standard editorial structure and safeguards. The generated weekly report follows this structure and includes only human-verified records. Missing fields are marked as unavailable rather than inferred.
+See [docs/THREAT_INTELLIGENCE_REPORT_FORMAT.md](docs/THREAT_INTELLIGENCE_REPORT_FORMAT.md) for the standard editorial structure and [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) for structured intelligence storage and safe data-entry guidance. The generated report includes structured details only when linked to human-verified source stories. Missing fields remain unavailable rather than inferred.
 
 ## Video and podcast production
 
@@ -23,9 +23,11 @@ See [docs/VIDEO_PRODUCTION_WORKFLOW.md](docs/VIDEO_PRODUCTION_WORKFLOW.md) for t
 The planned second format is a separately scripted, approximately 60-minute investigative audio podcast with additional verified material and deeper SOC analysis. It must use the same evidence ledger as the documentary and must not invent details to fill time.
 
 ## Requirements
+
 Rust stable, internet access for feeds, and FFmpeg for video rendering.
 
 ## Quick start
+
 ```bash
 cargo build --release
 cargo run -- status
@@ -36,6 +38,7 @@ cargo run -- verify
 Edit `config/sources.toml` and `config/default.toml`. Schedule target: Saturday consolidation, Sunday 10:00 AM Asia/Kolkata; this app does not schedule or upload videos.
 
 ## Commands
+
 ```bash
 cargo run -- collect --backfill-days 3
 cargo run -- verify
@@ -51,9 +54,12 @@ cargo run -- resume
 cargo run -- status
 ```
 
-Collected stories start as pending. Verify evidence and attribution manually in SQLite before changing status to `verified`. Never mark an item verified solely because multiple outlets repeat one unsupported claim. See `docs/EDITORIAL_STANDARDS.md`.
+Collected stories start as pending. Verify evidence and attribution manually before changing status to `verified`. Never mark an item verified solely because multiple outlets repeat one unsupported claim. See `docs/EDITORIAL_STANDARDS.md`.
+
+The schema migration runs automatically on application startup and preserves existing story data. A dedicated interactive data-entry/import command is still planned; until then, see `docs/DATABASE_SCHEMA.md` for the structured data model and SQL entry example.
 
 Current limitations and roadmap are documented in `docs/ROADMAP.md`. SVGs are draft placeholders, not finished factual illustrations. FFmpeg is an external renderer invoked by Rust. Human factual and audiovisual review is mandatory.
 
 ## GitHub Actions
+
 The Rust CI workflow checks compilation and tests on pushes to `main`. It also builds a Linux release binary and stores it as a downloadable Actions artifact for 7 days. You can start it manually from **Actions → Rust CI → Run workflow**.
