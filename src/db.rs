@@ -354,8 +354,9 @@ impl Database {
              WHERE s.status='verified' AND COALESCE(s.published_at,s.collected_at)>=datetime('now','-7 days')
              ORDER BY i.incident_date DESC"
         )?;
-        Ok(q.query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?,r.get(7)?,r.get(8)?,r.get(9)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = q.query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?,r.get(7)?,r.get(8)?,r.get(9)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
     pub fn structured_actors(&self) -> Result<Vec<(String,String,Option<String>,Option<String>,String,String,Option<String>)>> {
@@ -369,8 +370,9 @@ impl Database {
              WHERE s.status='verified' AND COALESCE(s.published_at,s.collected_at)>=datetime('now','-7 days')
              ORDER BY a.canonical_name"
         )?;
-        Ok(q.query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = q.query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
     pub fn evidence_for_incident(&self, incident_id: &str) -> Result<Vec<(String,String,String,String,Option<String>)>> {
@@ -380,8 +382,9 @@ impl Database {
              FROM evidence e JOIN stories s ON s.id=e.story_id
              WHERE e.incident_id=?1 AND s.status='verified' ORDER BY e.created_at"
         )?;
-        Ok(q.query_map([incident_id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = q.query_map([incident_id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
     pub fn indicators_for_incident(&self, incident_id: &str) -> Result<Vec<(String,String,Option<String>,String,String)>> {
