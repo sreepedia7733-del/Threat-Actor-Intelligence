@@ -226,8 +226,9 @@ impl Database {
     pub fn pending(&self) -> Result<Vec<(String,String,String,String)>> {
         let c = self.conn.lock().unwrap();
         let mut q = c.prepare("SELECT id,title,url,source FROM stories WHERE status='pending' ORDER BY published_at DESC")?;
-        Ok(q.query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = q.query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
     pub fn verified_week(&self) -> Result<Vec<(String,String,String,String,String)>> {
@@ -237,8 +238,9 @@ impl Database {
              WHERE status='verified' AND COALESCE(published_at,collected_at)>=datetime('now','-7 days')
              ORDER BY published_at DESC"
         )?;
-        Ok(q.query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = q.query_map([], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
     pub fn actors(&self) -> Result<Vec<(String,i64)>> {
@@ -247,10 +249,23 @@ impl Database {
             "SELECT COALESCE(actor,'Unattributed'),COUNT(*) FROM stories
              WHERE status='verified' GROUP BY actor"
         )?;
-        Ok(q.query_map([], |r| Ok((r.get(0)?,r.get(1)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = q.query_map([], |r| Ok((r.get(0)?,r.get(1)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 
+
+    /// Pending stories with the original source metadata needed for AI extraction.
+    pub fn pending_for_extraction(&self, limit: i64) -> Result<Vec<(String,String,String,String,Option<String>,String)>> {
+        let c = self.conn.lock().unwrap();
+        let mut q = c.prepare(
+            "SELECT id,title,url,source,published_at,summary FROM stories
+             WHERE status='pending' ORDER BY COALESCE(published_at,collected_at) DESC LIMIT ?1"
+        )?;
+        let rows = q.query_map([limit.max(1)], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
+    }
 
     pub fn story_exists(&self, story_id: &str) -> Result<bool> {
         let c = self.conn.lock().unwrap();
@@ -414,8 +429,9 @@ impl Database {
              FROM indicators i JOIN stories s ON s.id=i.story_id
              WHERE i.incident_id=?1 AND s.status='verified' ORDER BY i.indicator_type,i.value"
         )?;
-        Ok(q.query_map([incident_id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?)
+        let rows = q.query_map([incident_id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(rows)
     }
 }
 
