@@ -19,7 +19,7 @@ See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) for tables, constraints, SQL exampl
 
 ## Next
 
-- Direct Gemini API integration for candidate extraction (candidate JSON import and human review queue are implemented).
+- Gemini Developer API extraction using the configured model and local GEMINI_API_KEY environment variable; extraction is opt-in, bounded and stages candidates for human review only.
 - Structured actor alias, campaign, target and tool details in the rendered report.
 - Incident clustering across URLs and independent-source corroboration scoring.
 - ETag/Last-Modified, persistent feed cursors, missed-window recovery and exponential retries.
@@ -30,6 +30,7 @@ See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) for tables, constraints, SQL exampl
 ## Not implemented
 
 - Guaranteed automated fact-checking or automatic actor attribution.
-- Fully automated structured extraction accepted without human review.\n- Web UI for reviewing candidates; the current review interface is CLI-based.
+- Fully automated structured extraction accepted without human review.
+- Web UI for reviewing candidates; the current review interface is CLI-based.
 - Polished final illustrations or finished voice narration.
 - YouTube upload, podcast hosting or publishing monitoring.
