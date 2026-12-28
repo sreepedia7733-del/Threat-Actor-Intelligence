@@ -49,7 +49,7 @@ pub fn build_weekly(config: &AppConfig, db: &Database) -> Result<PathBuf> {
             out.push_str(&format!(
                 "### 3.{} {}\n\n**Incident ID:** {}  \n**Incident date:** {}  \n**Status:** {}  \n**Assessment confidence:** {}\n\n**What happened**\n\n{}\n\n**Targets and geography**\n\n**Sector:** {}  \n**Country/region:** {}  \n**Victim count:** {}\n\n**Impact**\n\n{}\n\n",
                 index + 1, title, id,
-                date.as_deref().unwrap_or("Not established"), status, confidence,
+                date.as_deref().unwrap_or("Not established"), status.as_deref().unwrap_or("Unknown"), confidence,
                 summary.as_deref().unwrap_or("No incident summary recorded."),
                 sector.as_deref().unwrap_or("Not available"),
                 country.as_deref().unwrap_or("Not available"),
