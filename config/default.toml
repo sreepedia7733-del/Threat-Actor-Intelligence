@@ -17,3 +17,4 @@ minimum_documentary_minutes=30
 maximum_documentary_minutes=60
 [production]
 ffmpeg_binary="ffmpeg"
+\n[gemini]\nenabled=false\nmodel="gemini-3.8-flash"\nmax_stories_per_run=3\n
