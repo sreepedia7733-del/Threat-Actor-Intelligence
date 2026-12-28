@@ -32,6 +32,8 @@ Rust stable, internet access for feeds, and FFmpeg for video rendering.
 cargo build --release
 cargo run -- status
 cargo run -- collect --backfill-days 3
+cargo run -- gemini-extract --limit 3
+cargo run -- review-candidates
 cargo run -- verify
 cargo run -- import-candidates candidate.json
 cargo run -- review-candidates
@@ -58,7 +60,7 @@ cargo run -- resume
 cargo run -- status
 ```
 
-Collected stories start as pending. Gemini may prepare candidate JSON using `docs/GEMINI_EXTRACTION_PROMPT.md` and `docs/INTELLIGENCE_CANDIDATE_SCHEMA.json`. Importing a candidate only stages it in `output/review_queue`; it does not publish or verify it. A human reviewer must inspect the original source and explicitly approve or reject the candidate. Approval links actor, incident, claims and indicators to the source story, then marks that source story verified. AI-suggested attribution and indicators remain labelled reported/unassessed; they are never auto-confirmed. See `docs/EDITORIAL_STANDARDS.md`.
+Gemini API extraction is optional and disabled by default. Configure it using [docs/GEMINI_API_SETUP.md](docs/GEMINI_API_SETUP.md); it reads `GEMINI_API_KEY` from the local environment and stages candidate JSON using `docs/GEMINI_EXTRACTION_PROMPT.md` and `docs/INTELLIGENCE_CANDIDATE_SCHEMA.json`. Importing or generating a candidate only stages it in `output/review_queue`; it does not publish or verify it. A human reviewer must inspect the original source and explicitly approve or reject the candidate. Approval links actor, incident, claims and indicators to the source story, then marks that source story verified. AI-suggested attribution and indicators remain labelled reported/unassessed; they are never auto-confirmed. See `docs/EDITORIAL_STANDARDS.md`.
 
 The schema migration runs automatically on application startup and preserves existing story data. Structured ingestion is available through the CLI review queue. See `docs/DATABASE_SCHEMA.md` for the storage model and `docs/ROADMAP.md` for remaining work.
 
