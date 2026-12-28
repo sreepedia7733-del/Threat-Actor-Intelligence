@@ -55,8 +55,7 @@ pub async fn extract_pending(c: &AppConfig, db: &Database, requested_limit: usiz
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "maxOutputTokens": 2048,
-                "temperature": 0.1
-            }
+             }
         });
 
         let mut response = None;
