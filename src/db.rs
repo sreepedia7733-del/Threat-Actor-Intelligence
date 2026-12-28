@@ -340,7 +340,11 @@ impl Database {
         }
         self.conn.lock().unwrap().execute(
             "INSERT INTO evidence(id,story_id,incident_id,actor_id,claim_type,claim_text,assessment_status,confidence,rationale,reviewer,reviewed_at)
-             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,CASE WHEN ?10 IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END)",
+             VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,CASE WHEN ?10 IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END)
+             ON CONFLICT(id) DO UPDATE SET story_id=excluded.story_id,incident_id=excluded.incident_id,
+             actor_id=excluded.actor_id,claim_type=excluded.claim_type,claim_text=excluded.claim_text,
+             assessment_status=excluded.assessment_status,confidence=excluded.confidence,
+             rationale=excluded.rationale,reviewer=excluded.reviewer,reviewed_at=excluded.reviewed_at",
             params![e.id,e.story_id,e.incident_id,e.actor_id,e.claim_type,e.claim_text,e.assessment_status,e.confidence,e.rationale,reviewer]
         )?;
         Ok(())
