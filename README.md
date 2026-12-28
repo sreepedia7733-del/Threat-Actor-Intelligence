@@ -33,6 +33,10 @@ cargo build --release
 cargo run -- status
 cargo run -- collect --backfill-days 3
 cargo run -- verify
+cargo run -- import-candidates candidate.json
+cargo run -- review-candidates
+cargo run -- approve-candidate <candidate-uuid> --reviewer "Analyst name"
+cargo run -- reject-candidate <candidate-uuid> --reviewer "Analyst name" --reason "Reason"
 ```
 
 Edit `config/sources.toml` and `config/default.toml`. Schedule target: Saturday consolidation, Sunday 10:00 AM Asia/Kolkata; this app does not schedule or upload videos.
@@ -54,9 +58,9 @@ cargo run -- resume
 cargo run -- status
 ```
 
-Collected stories start as pending. Verify evidence and attribution manually before changing status to `verified`. Never mark an item verified solely because multiple outlets repeat one unsupported claim. See `docs/EDITORIAL_STANDARDS.md`.
+Collected stories start as pending. Gemini may prepare candidate JSON using `docs/GEMINI_EXTRACTION_PROMPT.md` and `docs/INTELLIGENCE_CANDIDATE_SCHEMA.json`. Importing a candidate only stages it in `output/review_queue`; it does not publish or verify it. A human reviewer must inspect the original source and explicitly approve or reject the candidate. Approval links actor, incident, claims and indicators to the source story, then marks that source story verified. AI-suggested attribution and indicators remain labelled reported/unassessed; they are never auto-confirmed. See `docs/EDITORIAL_STANDARDS.md`.
 
-The schema migration runs automatically on application startup and preserves existing story data. A dedicated interactive data-entry/import command is still planned; until then, see `docs/DATABASE_SCHEMA.md` for the structured data model and SQL entry example.
+The schema migration runs automatically on application startup and preserves existing story data. Structured ingestion is available through the CLI review queue. See `docs/DATABASE_SCHEMA.md` for the storage model and `docs/ROADMAP.md` for remaining work.
 
 Current limitations and roadmap are documented in `docs/ROADMAP.md`. SVGs are draft placeholders, not finished factual illustrations. FFmpeg is an external renderer invoked by Rust. Human factual and audiovisual review is mandatory.
 
