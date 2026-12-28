@@ -1,96 +1,104 @@
 use anyhow::Result;
 use chrono::{Datelike, Utc};
 use std::{fs, path::PathBuf};
-
 use crate::{config::AppConfig, db::Database};
 
-/// Generate the standard weekly intelligence briefing from verified records only.
-/// The current story schema is intentionally not expanded here: unavailable actor,
-/// victim, IOC and impact details must not be guessed or fabricated.
+/// Generate the weekly intelligence report using only verified source records.
 pub fn build_weekly(config: &AppConfig, db: &Database) -> Result<PathBuf> {
     config.ensure_dirs()?;
     let items = db.verified_week()?;
+    let actors = db.structured_actors()?;
+    let incidents = db.structured_incidents()?;
     let now = Utc::now();
-    let path = PathBuf::from(format!(
-        "{}/weekly-intelligence-{}-{:02}.md",
-        config.app.output_dir,
-        now.year(),
-        now.iso_week().week()
-    ));
-
-    let mut output = format!(
-        "# Weekly Threat Actor Intelligence Report\n\n         **Generated:** {}  \n         **Reporting window:** Previous seven days  \n         **Verified stories:** {}  \n         **Editorial status:** Human-verified records only\n\n         > Separate sourced facts from analyst assessments. Mark missing details as          unavailable rather than guessing. No MITRE ATT&CK mappings.\n\n",
-        now.to_rfc3339(),
-        items.len()
+    let path = PathBuf::from(format!("{}/weekly-intelligence-{}-{:02}.md", config.app.output_dir, now.year(), now.iso_week().week()));
+    let mut out = format!(
+        "# Weekly Threat Actor Intelligence Report\n\n**Generated:** {}  \n**Reporting window:** Previous seven days  \n**Verified source records:** {}  \n**Structured incidents:** {}  \n**Editorial status:** Human-verified records only\n\n> Confirmed facts, reported claims and analyst assessments are kept distinct. Missing details are marked unavailable. Attribution is not inferred. No MITRE ATT&CK mappings are included.\n\n",
+        now.to_rfc3339(), items.len(), incidents.len()
     );
 
-    output.push_str("## 1. Global cyber threat overview\n\n");
+    out.push_str("## 1. Global cyber threat overview\n\n");
     if items.is_empty() {
-        output.push_str(
-            "No verified stories are available for this reporting window.              Do not pad the report with unverified material.\n\n",
-        );
+        out.push_str("No verified stories are available for this reporting window. The report is not padded with unverified material.\n\n");
     } else {
-        output.push_str(
-            "The following verified developments form the factual basis of this week's              briefing. Do not infer broader trends from this index alone.\n\n",
-        );
-        for (index, (_, title, _, source, _)) in items.iter().enumerate() {
-            output.push_str(&format!("{}. **{}** — {}\n", index + 1, title, source));
+        out.push_str("### Verified developments\n\n");
+        for (i, (_, title, url, source, summary)) in items.iter().enumerate() {
+            out.push_str(&format!("{}. **{}** — {}  \n   {}  \n   {}\n\n", i + 1, title, source, summary, url));
         }
-        output.push('\n');
     }
 
-    output.push_str("## 2. Threat actor investigations\n\n");
-    output.push_str(
-        "Actor names, aliases, motivations and attribution confidence must be added          only when supported by the evidence. The current report data model does not          expose these as separate structured fields; do not infer them from headlines.\n\n",
-    );
-
-    output.push_str("## 3. Detailed incident investigations\n\n");
-    for (index, (id, title, url, source, summary)) in items.iter().enumerate() {
-        output.push_str(&format!(
-            "### 3.{} {}\n\n             **Record ID:** {}  \n             **Source/publisher:** {}  \n             **Evidence URL:** {}\n\n             **What happened**\n\n{}\n\n             **Threat actor and attribution**\n\n             Include attribution only when explicitly supported by the cited evidence.              Otherwise record it as unknown, disputed or not established.\n\n             **Targets and impact**\n\n             Include only victims, sectors, geography and impact confirmed by the source.              Details not present in the evidence are unavailable.\n\n             **Attack methods and tools**\n\n             Summarise only methods and tools described by the source; do not invent              an intrusion sequence.\n\n             **Assessment and confidence**\n\n             Separate sourced facts from analyst assessment. Explain uncertainty and              the evidence basis; do not assign unsupported confidence.\n\n",
-            index + 1,
-            title,
-            id,
-            source,
-            url,
-            summary
-        ));
-    }
-    if items.is_empty() {
-        output.push_str("No verified incidents are available for investigation.\n\n");
+    out.push_str("## 2. Threat actor investigations\n\n");
+    if actors.is_empty() {
+        out.push_str("No structured threat actor attribution is linked to verified incidents in this reporting window. Unattributed activity remains unattributed.\n\n");
+    } else {
+        for (id, name, description, motivation, attribution, confidence, rationale) in &actors {
+            out.push_str(&format!(
+                "### {}\n\n**Attribution status:** {}  \n**Attribution confidence:** {}  \n**Profile ID:** {}\n\n**Behaviour and profile**\n\n{}\n\n**Motivation**\n\n{}\n\n**Attribution rationale**\n\n{}\n\n",
+                name, attribution, confidence, id,
+                description.as_deref().unwrap_or("Not available in the structured record."),
+                motivation.as_deref().unwrap_or("Not established by the available evidence."),
+                rationale.as_deref().unwrap_or("No rationale recorded.")
+            ));
+        }
     }
 
-    output.push_str("## 4. Global threat landscape\n\n");
-    output.push_str(
-        "Compare cross-incident patterns only when multiple independent, relevant          records support the comparison. Syndicated copies do not count as independent          corroboration. Do not infer a trend from a single incident.\n\n",
-    );
+    out.push_str("## 3. Detailed incident investigations\n\n");
+    if incidents.is_empty() {
+        out.push_str("No structured incident records are linked to verified source stories yet. Verified source summaries are listed in the global overview; do not infer missing incident details from headlines.\n\n");
+    } else {
+        for (index, (id, title, date, summary, impact, sector, victims, country, status, confidence)) in incidents.iter().enumerate() {
+            out.push_str(&format!(
+                "### 3.{} {}\n\n**Incident ID:** {}  \n**Incident date:** {}  \n**Status:** {}  \n**Assessment confidence:** {}\n\n**What happened**\n\n{}\n\n**Targets and geography**\n\n**Sector:** {}  \n**Country/region:** {}  \n**Victim count:** {}\n\n**Impact**\n\n{}\n\n",
+                index + 1, title, id,
+                date.as_deref().unwrap_or("Not established"), status, confidence,
+                summary.as_deref().unwrap_or("No incident summary recorded."),
+                sector.as_deref().unwrap_or("Not available"),
+                country.as_deref().unwrap_or("Not available"),
+                victims.map(|v| v.to_string()).unwrap_or_else(|| "Not disclosed / not available".into()),
+                impact.as_deref().unwrap_or("Impact details are not available in the structured record.")
+            ));
 
-    output.push_str("## 5. SOC analyst intelligence\n\n");
-    output.push_str(
-        "### What SOC teams should monitor\n\n         Derive monitoring priorities from verified behaviours and indicators in the          incident investigations. Do not invent IOCs or telemetry.\n\n         ### Detection and threat-hunting opportunities\n\n         Recommend log sources, behaviours and hunt hypotheses only where the evidence          provides a defensible basis. Label hypotheses as hypotheses.\n\n         ### Defensive recommendations\n\n         Prioritise prevention, detection, containment and recovery actions relevant          to the verified activity.\n\n",
-    );
+            out.push_str("**Evidence and claim assessment**\n\n");
+            let evidence = db.evidence_for_incident(id)?;
+            if evidence.is_empty() {
+                out.push_str("No claim-level evidence records have been added. See the source register.\n\n");
+            } else {
+                for (claim_type, claim, assessment, conf, source_url) in evidence {
+                    out.push_str(&format!(
+                        "- **{}** — {}  \n  Assessment: {}; confidence: {}{}\n",
+                        claim_type, claim, assessment, conf,
+                        source_url.map(|u| format!("; source: {}", u)).unwrap_or_default()
+                    ));
+                }
+                out.push('\n');
+            }
 
-    output.push_str("## 6. Weekly intelligence conclusion\n\n");
-    output.push_str(
-        "Summarise the most significant verified development, key uncertainties and          defensible priorities for security teams. If the evidence does not support          ranking threats, do not create a ranking.\n\n",
-    );
-
-    output.push_str("## 7. Sources and evidence register\n\n");
-    for (index, (id, title, url, source, _)) in items.iter().enumerate() {
-        output.push_str(&format!(
-            "{}. **{}** — {} — {} (record: {})\n",
-            index + 1,
-            title,
-            source,
-            url,
-            id
-        ));
+            out.push_str("**Indicators of compromise**\n\n");
+            let indicators = db.indicators_for_incident(id)?;
+            if indicators.is_empty() {
+                out.push_str("No IOCs are recorded for this incident.\n\n");
+            } else {
+                for (kind, value, context, conf, validation) in indicators {
+                    out.push_str(&format!(
+                        "- **{}:** {} — validation: {}; confidence: {}. {}\n",
+                        kind, value, validation, conf,
+                        context.unwrap_or_else(|| "No additional context.".into())
+                    ));
+                }
+                out.push('\n');
+            }
+        }
     }
 
-    output.push_str(
-        "\n---\n\n         **Editorial safeguards:** Human verification is required before inclusion.          Distinguish confirmed facts, reported claims and analyst assessments. Preserve          publication dates separately from incident dates. Never fabricate quotes,          numbers, victims, dates, motives, impacts or IOCs. No MITRE ATT&CK mappings.          If verified material is insufficient, shorten or defer the report rather          than padding it.\n",
-    );
+    out.push_str("## 4. Global threat landscape\n\nCross-incident trends should be described only when multiple independent, relevant records support the comparison. Syndicated copies are not independent corroboration. The current report does not calculate trend statistics; avoid unsupported claims about increases, rankings or prevalence.\n\n");
+    out.push_str("## 5. SOC analyst intelligence\n\n### What SOC teams should monitor\n\nBase monitoring priorities on behaviours and indicators explicitly present in the verified incident records.\n\n### Detection and threat-hunting opportunities\n\nUse recorded IOCs and observed behaviours as starting points. Clearly label proposed hunts as hypotheses; do not present them as observed attacker activity.\n\n### Defensive recommendations\n\nPrioritise prevention, detection, containment and recovery actions relevant to the documented activity. Where evidence is insufficient, state the limitation.\n\n");
+    out.push_str("## 6. Weekly intelligence conclusion\n\nSummarise the most significant verified developments, attribution caveats, important evidence gaps and defensible priorities for security teams. Do not rank threats unless the available evidence supports a clear comparison.\n\n");
 
-    fs::write(&path, output)?;
+    out.push_str("## 7. Sources and evidence register\n\n");
+    for (i, (id, title, url, source, _)) in items.iter().enumerate() {
+        out.push_str(&format!("{}. **{}** — {} — {} (record: {})\n", i + 1, title, source, url, id));
+    }
+    out.push_str("\n---\n\n**Editorial safeguards:** Only human-verified source records are included. Distinguish confirmed facts, reported claims and analyst assessments. Preserve publication dates separately from incident dates. Never fabricate attribution, aliases, victim counts, impacts, quotes or IOCs. No MITRE ATT&CK mappings. Shorten or defer the report when verified evidence is insufficient.\n");
+
+    fs::write(&path, out)?;
     Ok(path)
 }
