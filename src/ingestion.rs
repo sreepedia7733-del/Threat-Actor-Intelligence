@@ -10,6 +10,7 @@ use crate::{
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CandidateDraft {
+    #[serde(default)]
     pub source_story_id: String,
     pub incident: IncidentDraft,
     #[serde(default)]
