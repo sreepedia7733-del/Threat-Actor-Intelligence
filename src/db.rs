@@ -251,6 +251,22 @@ impl Database {
             .collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
+
+    pub fn story_exists(&self, story_id: &str) -> Result<bool> {
+        let c = self.conn.lock().unwrap();
+        Ok(c.query_row("SELECT EXISTS(SELECT 1 FROM stories WHERE id=?1)", [story_id], |r| r.get(0))?)
+    }
+
+    /// Mark a source story verified only after the reviewer explicitly approves its candidate.
+    pub fn mark_story_verified(&self, story_id: &str) -> Result<()> {
+        let changed = self.conn.lock().unwrap().execute(
+            "UPDATE stories SET status='verified',confidence='unassessed',updated_at=CURRENT_TIMESTAMP WHERE id=?1",
+            [story_id]
+        )?;
+        if changed != 1 { bail!("source story not found: {story_id}"); }
+        Ok(())
+    }
+
     pub fn upsert_actor(&self, a: &ActorProfile) -> Result<()> {
         self.conn.lock().unwrap().execute(
             "INSERT INTO threat_actors(id,canonical_name,description,motivation,first_seen,last_seen,attribution_notes)
