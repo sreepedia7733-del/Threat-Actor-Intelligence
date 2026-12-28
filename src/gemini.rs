@@ -116,3 +116,23 @@ pub async fn extract_pending(c: &AppConfig, db: &Database, requested_limit: usiz
     println!("Gemini extraction complete: {staged} candidate(s) staged for human review. No stories were verified.");
     Ok(staged)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn candidate_source_id_is_bound_by_the_application() {
+        let raw = r#"{"incident":{"title":"Example incident"}}"#;
+        let mut draft: CandidateDraft = serde_json::from_str(raw).unwrap();
+        draft.source_story_id = "sqlite-story-123".into();
+        assert_eq!(draft.source_story_id, "sqlite-story-123");
+        assert_eq!(draft.incident.title, "Example incident");
+    }
+
+    #[test]
+    fn embedded_candidate_schema_is_valid_json() {
+        let schema: Value = serde_json::from_str(CANDIDATE_SCHEMA).unwrap();
+        assert_eq!(schema["title"], "Threat Actor Intelligence Candidate Draft");
+    }
+}
